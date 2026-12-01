@@ -1,0 +1,6 @@
+{
+  "name": "DX-Ball: Altın Kırıcı",
+  "description": "Gerçekçi metal, taş ve mermer grafik temaları, 10 farklı tuğla dizilimli bölüm, güçlendiriciler ve coin ödüllü klasik DX-Ball tuğla kırma oyunu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
