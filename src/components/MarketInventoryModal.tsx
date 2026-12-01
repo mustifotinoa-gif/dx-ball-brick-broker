@@ -221,8 +221,8 @@ export function MarketInventoryModal({
 
   const featuredCards: Array<{ roleLabel: string; power: InventoryPower; isCenter?: boolean }> = [
     { roleLabel: 'Öne Çıkan Legendary', power: featured.legendary },
-    { roleLabel: 'Öne Çıkan Mythic', power: featured.mythic, isCenter: true },
-    { roleLabel: 'Öne Çıkan Epic', power: featured.epic },
+    { roleLabel: 'Öne Çıkan Godly · Süper Güç', power: featured.godly, isCenter: true },
+    { roleLabel: 'Öne Çıkan Mythic', power: featured.mythic },
   ];
 
   return (
@@ -333,13 +333,16 @@ export function MarketInventoryModal({
                       (p) => p.rarity === rId && (inventoryCounts[p.id] || 0) > 0,
                     ).length;
                     const boosted =
-                      luckCharges > 0 && (rId === 'legendary' || rId === 'mythic');
+                      luckCharges > 0 &&
+                      (rId === 'legendary' || rId === 'mythic' || rId === 'godly');
                     const displayPct =
                       boosted && rId === 'legendary'
                         ? '%2 (2x Şans)'
                         : boosted && rId === 'mythic'
                           ? '%0.2 (2x Şans)'
-                          : cfg.displayChance;
+                          : boosted && rId === 'godly'
+                            ? '%0.02 (2x Şans)'
+                            : cfg.displayChance;
 
                     return (
                       <div
@@ -398,10 +401,15 @@ export function MarketInventoryModal({
                             {roleLabel}
                           </span>
                           <span className="font-mono-num text-slate-300">
-                            {luckCharges > 0 && (power.rarity === 'mythic' || power.rarity === 'legendary')
-                              ? power.rarity === 'mythic'
-                                ? '%0.2'
-                                : '%2'
+                            {luckCharges > 0 &&
+                            (power.rarity === 'godly' ||
+                              power.rarity === 'mythic' ||
+                              power.rarity === 'legendary')
+                              ? power.rarity === 'godly'
+                                ? '%0.02'
+                                : power.rarity === 'mythic'
+                                  ? '%0.2'
+                                  : '%2'
                               : r.displayChance}
                           </span>
                         </div>
@@ -644,11 +652,25 @@ export function MarketInventoryModal({
                   <div className="font-mono-num text-xs text-slate-200 flex items-center flex-wrap gap-x-2.5 gap-y-1">
                     <span className="text-amber-300 font-bold">+{modifiers.coinPerHit} Coin/Vuruş</span>
                     <span className="text-slate-600" aria-hidden="true">·</span>
-                    <span>{modifiers.startingLives} Hak</span>
+                    <span className={modifiers.startingLives >= 10 ? 'text-cyan-300 font-bold' : ''}>
+                      {modifiers.startingLives} Hak
+                    </span>
                     <span className="text-slate-600" aria-hidden="true">·</span>
                     <span>Raket %{Math.round(modifiers.paddleWidthMultiplier * 100)}</span>
                     <span className="text-slate-600" aria-hidden="true">·</span>
                     <span>{modifiers.startingBalls} Top</span>
+                    {modifiers.yellowDirectLaser && (
+                      <>
+                        <span className="text-slate-600" aria-hidden="true">·</span>
+                        <span className="text-yellow-300 font-bold">Sarı Düz Lazer</span>
+                      </>
+                    )}
+                    {modifiers.safetyWallSkill && (
+                      <>
+                        <span className="text-slate-600" aria-hidden="true">·</span>
+                        <span className="text-cyan-300 font-bold">10sn Duvar</span>
+                      </>
+                    )}
                   </div>
                 </div>
 

@@ -186,6 +186,74 @@ export function PowerEmblem({ powerId, rarity, className = 'w-11 h-11' }: PowerE
             <polygon points="24,8 27,13 21,13" fill="#fde047" stroke="none" />
           </g>
         );
+      case 'godly_ten_lives':
+        return (
+          <g strokeLinecap="round" strokeLinejoin="round">
+            <path
+              d="M24 9l13 5.5v9.5c0 8-5.6 13.4-13 16-7.4-2.6-13-8-13-16v-9.5L24 9z"
+              fill={accent}
+              fillOpacity="0.28"
+              stroke="#fde047"
+              strokeWidth="2"
+            />
+            <text
+              x="24"
+              y="28"
+              textAnchor="middle"
+              fill="#ffffff"
+              fontSize="13"
+              fontWeight="800"
+              fontFamily="JetBrains Mono, monospace"
+            >
+              10
+            </text>
+            <circle cx="24" cy="13.5" r="2" fill="#fde047" />
+          </g>
+        );
+      case 'godly_yellow_laser':
+        return (
+          <g strokeLinecap="round" strokeLinejoin="round">
+            {/* Straight blazing yellow beam shooting straight up */}
+            <rect x="21" y="7" width="6" height="26" rx="2" fill="#facc15" fillOpacity="0.45" />
+            <line x1="24" y1="7" x2="24" y2="33" stroke="#fef08a" strokeWidth="3.2" />
+            <line x1="24" y1="8" x2="24" y2="33" stroke="#ffffff" strokeWidth="1.4" />
+            {/* Impact flare at top */}
+            <path d="M18 11l6-4 6 4" stroke="#fde047" strokeWidth="1.8" fill="none" />
+            {/* Golden paddle cannon base */}
+            <rect
+              x="10"
+              y="33"
+              width="28"
+              height="6"
+              rx="3"
+              fill="#facc15"
+              fillOpacity="0.35"
+              stroke="#fde047"
+              strokeWidth="1.8"
+            />
+          </g>
+        );
+      case 'godly_safety_wall':
+        return (
+          <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+            {/* Bouncing ball arc */}
+            <circle cx="24" cy="18" r="4.5" fill="#ffffff" stroke="#fde047" strokeWidth="1.6" />
+            <path d="M16 14l8 12 8-12" stroke="#22d3ee" strokeWidth="1.6" strokeDasharray="2.5 2.5" />
+            {/* Solid bottom protective energy wall */}
+            <rect
+              x="8"
+              y="31"
+              width="32"
+              height="7"
+              rx="3"
+              fill="#22d3ee"
+              fillOpacity="0.38"
+              stroke="#fde047"
+              strokeWidth="2"
+            />
+            <line x1="12" y1="34.5" x2="36" y2="34.5" stroke="#ffffff" strokeWidth="1.8" />
+          </g>
+        );
       default:
         return <circle cx="24" cy="24" r="9" stroke={accent} strokeWidth="2" fill="none" />;
     }
@@ -195,8 +263,8 @@ export function PowerEmblem({ powerId, rarity, className = 'w-11 h-11' }: PowerE
     <svg viewBox="0 0 48 48" className={`shrink-0 ${className}`} aria-hidden="true">
       <defs>
         <radialGradient id={`emblem-bg-${rarity}`} cx="50%" cy="35%" r="65%">
-          <stop offset="0%" stopColor={accent} stopOpacity="0.26" />
-          <stop offset="100%" stopColor="#090b0f" stopOpacity="0.85" />
+          <stop offset="0%" stopColor={accent} stopOpacity={rarity === 'godly' ? '0.42' : '0.26'} />
+          <stop offset="100%" stopColor="#090b0f" stopOpacity="0.88" />
         </radialGradient>
       </defs>
       <rect
@@ -206,8 +274,8 @@ export function PowerEmblem({ powerId, rarity, className = 'w-11 h-11' }: PowerE
         height="44"
         rx="10"
         fill={`url(#emblem-bg-${rarity})`}
-        stroke={cfg.borderColor}
-        strokeWidth="1.5"
+        stroke={rarity === 'godly' ? '#fde047' : cfg.borderColor}
+        strokeWidth={rarity === 'godly' ? '2' : '1.5'}
       />
       {renderGlyph()}
     </svg>

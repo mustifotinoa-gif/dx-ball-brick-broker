@@ -20,6 +20,7 @@ import {
   PWAInstallHeaderButton,
   PWAInstallOverlay,
 } from './components/PWAInstallUI';
+import { SidePowerBar } from './components/SidePowerBar';
 import { DxBallEngine } from './game/engine';
 import { LEVELS } from './game/levels';
 import {
@@ -136,20 +137,58 @@ export default function App() {
     maxLivesBase: modifiers.startingLives,
     bricksRemaining: 48,
     totalBreakableBricks: 48,
-    activeTimers: { expand: 0, fireball: 0, laser: 0 },
+    activeTimers: { expand: 0, fireball: 0, laser: 0, safetyWall: 0, slowball: 0, coin2x: 0 },
+    safetyWallCooldown: 0,
+    hasSafetyWallSkill: modifiers.safetyWallSkill,
+    yellowLaserActive: modifiers.yellowDirectLaser,
+    slotSkills: [],
     ballStuck: true,
   });
 
-  // Persist settings & progression
+  // Debounced coin persistence to avoid synchronous localStorage disk I/O freezes on mobile/PC
+  const coinsRef = useRef({ walletCoins, highCoins });
+  coinsRef.current = { walletCoins, highCoins };
+  const suspendedByUiRef = useRef(showIntro || levelModalOpen || marketModalTab !== null);
+  suspendedByUiRef.current = showIntro || levelModalOpen || marketModalTab !== null;
+
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.coins, String(walletCoins));
-      localStorage.setItem(STORAGE_KEYS.highCoins, String(highCoins));
-    } catch {
-      // ignore
-    }
     engineRef.current?.syncWallet(walletCoins, highCoins);
+    const id = window.setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEYS.coins, String(walletCoins));
+        localStorage.setItem(STORAGE_KEYS.highCoins, String(highCoins));
+      } catch {
+        // ignore
+      }
+    }, 650);
+    return () => window.clearTimeout(id);
   }, [walletCoins, highCoins]);
+
+  useEffect(() => {
+    const flushStorage = () => {
+      try {
+        localStorage.setItem(STORAGE_KEYS.coins, String(coinsRef.current.walletCoins));
+        localStorage.setItem(STORAGE_KEYS.highCoins, String(coinsRef.current.highCoins));
+      } catch {
+        // ignore
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        flushStorage();
+        engineRef.current?.setSuspended(true);
+      } else if (!suspendedByUiRef.current) {
+        engineRef.current?.setSuspended(false);
+      }
+    };
+    window.addEventListener('pagehide', flushStorage);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushStorage);
+      document.removeEventListener('visibilitychange', onVisibility);
+      flushStorage();
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -198,15 +237,21 @@ export default function App() {
   }, [muted]);
 
   useEffect(() => {
-    engineRef.current?.updateModifiers(modifiers);
-  }, [modifiers]);
+    engineRef.current?.updateModifiers(modifiers, equippedIds);
+  }, [modifiers, equippedIds]);
+
+  // Suspend engine RAF loop completely while Intro or full-screen Modals are active (0% idle GPU drain)
+  useEffect(() => {
+    const shouldSuspend = showIntro || levelModalOpen || marketModalTab !== null;
+    engineRef.current?.setSuspended(shouldSuspend || document.hidden);
+  }, [showIntro, levelModalOpen, marketModalTab]);
 
   // Initialize Canvas Engine once
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const engine = new DxBallEngine(canvas, walletCoins, highCoins, modifiers, {
+    const engine = new DxBallEngine(canvas, walletCoins, highCoins, modifiers, equippedIds, {
       onHudUpdate: (snapshot) => setHud(snapshot),
       onCoinsEarned: (delta) => {
         setWalletCoins((prev) => {
@@ -222,7 +267,11 @@ export default function App() {
 
     engine.setTheme(themeId);
     engine.setSpeedMode(speedMode);
-    engine.startLoop();
+    if (!showIntro) {
+      engine.startLoop();
+    } else {
+      engine.setSuspended(true);
+    }
     engineRef.current = engine;
 
     const handleResize = () => engine.setupCanvasDpr();
@@ -258,6 +307,12 @@ export default function App() {
       } else if (e.key === ' ' || e.key === 'ArrowUp') {
         e.preventDefault();
         engineRef.current?.setKeyState('space', true);
+      } else if (e.key === 'e' || e.key === 'E') {
+        e.preventDefault();
+        engineRef.current?.activateSafetyWallSkill();
+      } else if (e.key >= '1' && e.key <= '5') {
+        e.preventDefault();
+        engineRef.current?.triggerEquippedPower(Number(e.key) - 1);
       } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
         e.preventDefault();
         engineRef.current?.togglePause();
@@ -457,19 +512,29 @@ export default function App() {
 
           <div className="flex items-center gap-2" aria-label={`Kalan Hak: ${hud.lives}`}>
             <span className="text-xs text-slate-400 hidden sm:inline">Hak</span>
-            <div className="flex items-center gap-1">
-              {Array.from({ length: Math.max(hud.maxLivesBase, hud.lives) }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`w-2.5 h-2.5 rounded-full transition-opacity ${
-                    i < hud.lives
-                      ? 'bg-gradient-to-br from-white via-slate-300 to-slate-500 shadow-[0_0_6px_rgba(255,255,255,0.45)]'
-                      : 'bg-white/15'
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="font-mono-num text-xs font-bold text-white">{hud.lives}</span>
+            {Math.max(hud.maxLivesBase, hud.lives) <= 6 ? (
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.max(hud.maxLivesBase, hud.lives) }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={`w-2.5 h-2.5 rounded-full transition-opacity ${
+                      i < hud.lives
+                        ? 'bg-gradient-to-br from-white via-slate-300 to-slate-500 shadow-[0_0_6px_rgba(255,255,255,0.45)]'
+                        : 'bg-white/15'
+                    }`}
+                  />
+                ))}
+              </div>
+            ) : (
+              <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-cyan-200 via-cyan-400 to-amber-300 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+            )}
+            <span
+              className={`font-mono-num text-xs font-bold ${
+                hud.lives >= 10 ? 'text-cyan-300' : 'text-white'
+              }`}
+            >
+              {hud.lives}
+            </span>
           </div>
         </div>
 
@@ -539,18 +604,19 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Arena Stage */}
-      <main className="flex-1 min-h-0 flex items-center justify-center p-2 sm:p-4">
-        <div className="relative h-full max-w-full aspect-[4/3] flex items-center justify-center rounded-xl overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.75)] ring-1 ring-white/10">
-          <canvas
-            ref={canvasRef}
-            onPointerMove={(e) => engineRef.current?.handlePointerMove(e.clientX)}
-            onPointerDown={(e) => {
-              engineRef.current?.handlePointerMove(e.clientX);
-              engineRef.current?.handlePrimaryAction();
-            }}
-            className="w-full h-full block touch-none cursor-crosshair"
-          />
+      {/* Main Arena Stage + Side Power Bar ("Yanda Güç Kullanma") */}
+      <main className="flex-1 min-h-0 flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-3 p-2 sm:p-3.5 overflow-hidden">
+        <div className="relative flex-1 min-h-0 min-w-0 w-full md:w-auto h-full flex items-center justify-center">
+          <div className="relative max-h-full max-w-full aspect-[4/3] h-full flex items-center justify-center rounded-xl overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.75)] ring-1 ring-white/10">
+            <canvas
+              ref={canvasRef}
+              onPointerMove={(e) => engineRef.current?.handlePointerMove(e.clientX)}
+              onPointerDown={(e) => {
+                engineRef.current?.handlePointerMove(e.clientX);
+                engineRef.current?.handlePrimaryAction();
+              }}
+              className="w-full h-full block touch-none cursor-crosshair"
+            />
 
           {/* TITLE OVERLAY */}
           {hud.gameState === 'TITLE' && (
@@ -815,7 +881,19 @@ export default function App() {
               </div>
             </div>
           )}
+          </div>
         </div>
+
+        {/* Right Side / Bottom Mobile Active Power Usage Panel */}
+        <SidePowerBar
+          equippedIds={equippedIds}
+          slotSkills={hud.slotSkills}
+          gameState={hud.gameState}
+          panelBg={currentTheme.panelBg}
+          panelBorder={currentTheme.panelBorder}
+          onTriggerSlot={(idx) => engineRef.current?.triggerEquippedPower(idx)}
+          onOpenInventory={() => openModalSafely(() => setMarketModalTab('inventory'))}
+        />
       </main>
 
       {/* Bottom Live Control & Active Buffs Strip */}
@@ -858,8 +936,44 @@ export default function App() {
           </button>
         </div>
 
-        {/* Center: Live Active Power-Up Timers or Brick Progress */}
+        {/* Center: Live Active Power-Up Timers, Godly Skills, or Brick Progress */}
         <div className="flex items-center gap-3 font-mono-num text-xs whitespace-nowrap">
+          {hud.activeTimers.safetyWall > 0 && (
+            <span className="text-cyan-300 font-bold">
+              Duvar {hud.activeTimers.safetyWall.toFixed(1)}s
+            </span>
+          )}
+          {hud.hasSafetyWallSkill &&
+            hud.activeTimers.safetyWall <= 0 &&
+            hud.gameState === 'PLAYING' && (
+              <button
+                type="button"
+                onClick={() => engineRef.current?.activateSafetyWallSkill()}
+                disabled={hud.safetyWallCooldown > 0}
+                className={`px-2 py-0.5 rounded text-[11px] font-bold transition-colors ${
+                  hud.safetyWallCooldown > 0
+                    ? 'bg-white/5 text-slate-500 cursor-not-allowed'
+                    : 'bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/60 text-cyan-200'
+                }`}
+              >
+                {hud.safetyWallCooldown > 0
+                  ? `Duvar (${Math.ceil(hud.safetyWallCooldown)}s)`
+                  : '10sn Duvar Aç (E)'}
+              </button>
+            )}
+          {hud.yellowLaserActive && (
+            <span className="text-yellow-300 font-bold">Sarı Lazer</span>
+          )}
+          {hud.activeTimers.slowball > 0 && (
+            <span className="text-sky-400 font-semibold">
+              Yavaş {Math.ceil(hud.activeTimers.slowball)}s
+            </span>
+          )}
+          {hud.activeTimers.coin2x > 0 && (
+            <span className="text-amber-300 font-bold">
+              2x Coin {Math.ceil(hud.activeTimers.coin2x)}s
+            </span>
+          )}
           {hud.activeTimers.expand > 0 && (
             <span className="text-emerald-400 font-semibold">
               Geniş {Math.ceil(hud.activeTimers.expand)}s
@@ -877,7 +991,11 @@ export default function App() {
           )}
           {hud.activeTimers.expand === 0 &&
             hud.activeTimers.fireball === 0 &&
-            hud.activeTimers.laser === 0 && (
+            hud.activeTimers.laser === 0 &&
+            hud.activeTimers.safetyWall === 0 &&
+            hud.activeTimers.slowball === 0 &&
+            hud.activeTimers.coin2x === 0 &&
+            !hud.yellowLaserActive && (
               <span className="text-slate-400">
                 Tuğla: <span className="text-slate-200">{hud.bricksRemaining}</span> /{' '}
                 {hud.totalBreakableBricks}
@@ -889,7 +1007,7 @@ export default function App() {
         <div className="hidden lg:flex items-center gap-2 text-slate-400 whitespace-nowrap">
           <span>Fare veya ← →</span>
           <span aria-hidden="true">·</span>
-          <span>Tık / Boşluk: Fırlat & Lazer</span>
+          <span>1–5: Yandaki Güçler</span>
           <span aria-hidden="true">·</span>
           <span>P: Duraklat</span>
         </div>

@@ -3,12 +3,16 @@ import { ThemeId } from './types';
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private explosionBuffer: AudioBuffer | null = null;
+  private lastPlayed: Record<string, number> = {};
 
   private ensureContext(): AudioContext | null {
     if (this.muted) return null;
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
@@ -16,6 +20,14 @@ class SoundEngine {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  private canPlay(key: string, minIntervalMs: number): boolean {
+    const now = performance.now();
+    const prev = this.lastPlayed[key] || 0;
+    if (now - prev < minIntervalMs) return false;
+    this.lastPlayed[key] = now;
+    return true;
   }
 
   public setMuted(muted: boolean) {
@@ -27,6 +39,7 @@ class SoundEngine {
   }
 
   public playPaddleHit(theme: ThemeId) {
+    if (!this.canPlay('paddle', 40)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -48,6 +61,7 @@ class SoundEngine {
   }
 
   public playWallHit() {
+    if (!this.canPlay('wall', 45)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -68,6 +82,7 @@ class SoundEngine {
   }
 
   public playBrickBreak(theme: ThemeId, pitchOffset = 0) {
+    if (!this.canPlay('brick', 32)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -89,27 +104,29 @@ class SoundEngine {
     osc.start(now);
     osc.stop(now + 0.08);
 
-    // Subtle golden coin clink harmonic
-    const coinOsc = ctx.createOscillator();
-    const coinGain = ctx.createGain();
-    coinOsc.type = 'sine';
-    coinOsc.frequency.setValueAtTime(1318.5, now + 0.015); // E6
-    coinOsc.frequency.setValueAtTime(1760, now + 0.055); // A6
-    coinGain.gain.setValueAtTime(0.065, now + 0.015);
-    coinGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    // Subtle golden coin clink harmonic (throttled slightly further so combos stay clean)
+    if (this.canPlay('coinClink', 65)) {
+      const coinOsc = ctx.createOscillator();
+      const coinGain = ctx.createGain();
+      coinOsc.type = 'sine';
+      coinOsc.frequency.setValueAtTime(1318.5, now + 0.015); // E6
+      coinOsc.frequency.setValueAtTime(1760, now + 0.055); // A6
+      coinGain.gain.setValueAtTime(0.065, now + 0.015);
+      coinGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
 
-    coinOsc.connect(coinGain);
-    coinGain.connect(ctx.destination);
-    coinOsc.start(now + 0.015);
-    coinOsc.stop(now + 0.15);
+      coinOsc.connect(coinGain);
+      coinGain.connect(ctx.destination);
+      coinOsc.start(now + 0.015);
+      coinOsc.stop(now + 0.15);
+    }
   }
 
   public playArmoredHit() {
+    if (!this.canPlay('armored', 40)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    // Metallic armor impact + coin chime
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -134,6 +151,7 @@ class SoundEngine {
   }
 
   public playSteelClang() {
+    if (!this.canPlay('steel', 55)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -154,19 +172,24 @@ class SoundEngine {
   }
 
   public playExplosion() {
+    if (!this.canPlay('explosion', 75)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    const bufferSize = Math.floor(ctx.sampleRate * 0.35);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+    // Cache noise buffer once instead of allocating thousands of floats per explosion
+    if (!this.explosionBuffer || this.explosionBuffer.sampleRate !== ctx.sampleRate) {
+      const bufferSize = Math.floor(ctx.sampleRate * 0.35);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+      }
+      this.explosionBuffer = buffer;
     }
 
     const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = this.explosionBuffer;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -198,6 +221,7 @@ class SoundEngine {
   }
 
   public playLaser() {
+    if (!this.canPlay('laser', 65)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -218,6 +242,7 @@ class SoundEngine {
   }
 
   public playPowerUp() {
+    if (!this.canPlay('powerup', 60)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -282,6 +307,7 @@ class SoundEngine {
   }
 
   public playCrateTick() {
+    if (!this.canPlay('tick', 40)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -298,7 +324,56 @@ class SoundEngine {
     osc.stop(now + 0.032);
   }
 
-  public playCrateReveal(rarity: 'basic' | 'rare' | 'epic' | 'legendary' | 'mythic') {
+  public playYellowLaserBeam() {
+    if (!this.canPlay('yellowLaser', 90)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(980, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.07);
+
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.085);
+  }
+
+  public playBarrierBounce() {
+    if (!this.canPlay('barrier', 55)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc1.type = 'sine';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(340, now);
+    osc1.frequency.exponentialRampToValueAtTime(680, now + 0.11);
+    osc2.frequency.setValueAtTime(510, now);
+    osc2.frequency.exponentialRampToValueAtTime(1020, now + 0.11);
+
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(ctx.destination);
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 0.15);
+    osc2.stop(now + 0.15);
+  }
+
+  public playCrateReveal(rarity: 'basic' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'godly') {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -309,17 +384,20 @@ class SoundEngine {
       epic: [523.25, 659.25, 783.99, 987.77],
       legendary: [523.25, 659.25, 783.99, 1046.5, 1318.5],
       mythic: [392, 523.25, 659.25, 783.99, 1046.5, 1567.98],
+      godly: [392, 523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0],
     };
 
     const notes = chordMap[rarity];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = rarity === 'mythic' || rarity === 'legendary' ? 'triangle' : 'sine';
-      const t = now + idx * 0.06;
+      osc.type =
+        rarity === 'godly' || rarity === 'mythic' || rarity === 'legendary' ? 'triangle' : 'sine';
+      const t = now + idx * (rarity === 'godly' ? 0.055 : 0.06);
       osc.frequency.setValueAtTime(freq, t);
-      const dur = rarity === 'mythic' ? 0.65 : rarity === 'legendary' ? 0.5 : 0.28;
-      gain.gain.setValueAtTime(0.13, t);
+      const dur =
+        rarity === 'godly' ? 0.85 : rarity === 'mythic' ? 0.65 : rarity === 'legendary' ? 0.5 : 0.28;
+      gain.gain.setValueAtTime(rarity === 'godly' ? 0.14 : 0.13, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
       osc.connect(gain);
       gain.connect(ctx.destination);

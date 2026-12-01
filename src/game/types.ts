@@ -12,9 +12,9 @@ export type SpeedMode = 'progressive' | 'fixed';
 
 export type BrickKind = 'standard' | 'armored2' | 'armored3' | 'tnt' | 'steel';
 
-export type PowerUpType = 'expand' | 'multiball' | 'fireball' | 'laser' | 'life';
+export type PowerUpType = 'slowball' | 'lightning' | 'coin2x' | 'split';
 
-export type RarityId = 'basic' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export type RarityId = 'basic' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'godly';
 
 export interface PowerEffect {
   paddleWidthBonus?: number; // e.g. 0.12 = +12%
@@ -29,10 +29,14 @@ export interface PowerEffect {
   powerUpDurationBonus?: number; // e.g. 0.4 = +40% duration
   chainSplashChance?: number; // 0..1 chance for broken brick to damage neighbor
   extraStartingLives?: number; // added to base 3 lives per level
+  minStartingLives?: number; // guarantees at least N starting lives (e.g. 10 for Godly Super Power)
   ballSizeBonus?: number; // e.g. 0.25 = +25% bigger ball
   capsuleMagnet?: boolean; // pulls falling power-up capsules toward paddle
   steelBreaker?: boolean; // allows breaking indestructible steel blocks
   autoLaser?: boolean; // fires lasers automatically while laser is active
+  yellowDirectLaser?: boolean; // fires straight yellow direct laser beam upward from paddle
+  startSafetyWallSeconds?: number; // activates bottom safety wall for N seconds
+  safetyWallSkill?: boolean; // allows reactivating 10s safety wall with E / button
 }
 
 export interface InventoryPower {
@@ -62,6 +66,9 @@ export interface EquippedModifiers {
   capsuleMagnet: boolean;
   steelBreaker: boolean;
   autoLaser: boolean;
+  yellowDirectLaser: boolean;
+  startSafetyWallSeconds: number;
+  safetyWallSkill: boolean;
 }
 
 export interface Brick {
@@ -165,10 +172,28 @@ export interface FloatingReward {
   color: string;
 }
 
+export interface YellowLaserBeam {
+  x: number;
+  topY: number;
+  bottomY: number;
+  intensity: number; // 0..1 visual brightness pulse
+  hitBrick: boolean;
+}
+
 export interface ActiveTimers {
   expand: number;
   fireball: number;
   laser: number;
+  safetyWall: number;
+  slowball: number;
+  coin2x: number;
+}
+
+export interface SlotSkillState {
+  powerId: string;
+  cooldown: number;
+  maxCooldown: number;
+  activeRemaining: number;
 }
 
 export interface LevelDefinition {
@@ -193,5 +218,9 @@ export interface HudSnapshot {
   bricksRemaining: number;
   totalBreakableBricks: number;
   activeTimers: ActiveTimers;
+  safetyWallCooldown: number;
+  hasSafetyWallSkill: boolean;
+  yellowLaserActive: boolean;
+  slotSkills: SlotSkillState[];
   ballStuck: boolean;
 }

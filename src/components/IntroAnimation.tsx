@@ -87,27 +87,35 @@ export function IntroAnimation({ onComplete }: IntroAnimationProps) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isMobile = width <= 820 || (navigator.maxTouchPoints || 0) > 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75);
+    let bgGrad: CanvasGradient = ctx.createLinearGradient(0, 0, 0, height);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      const compact = width <= 820 || (navigator.maxTouchPoints || 0) > 0;
+      dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.35 : 1.75);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#04060c');
+      bgGrad.addColorStop(0.55, '#0a0f1c');
+      bgGrad.addColorStop(1, '#121622');
     };
     resize();
     window.addEventListener('resize', resize);
 
-    // Seed multi-depth realistic starfield
+    // Seed multi-depth realistic starfield (scaled cleanly for mobile GPUs)
     const starTints = ['#ffffff', '#dbeafe', '#fef3c7', '#e2e8f0', '#fde68a'];
-    const stars: Star[] = Array.from({ length: 190 }, () => {
+    const starCount = isMobile ? 105 : 165;
+    const stars: Star[] = Array.from({ length: starCount }, () => {
       const layer = 0.35 + Math.random() * 1.1;
       return {
         x: Math.random() * width,
@@ -393,12 +401,8 @@ export function IntroAnimation({ onComplete }: IntroAnimationProps) {
       prevTime = now;
       const t = (now - startTime) / 1000;
 
-      // 1. Deep night sky backdrop transitioning subtly as camera descends
+      // 1. Deep night sky backdrop (cached gradient — zero per-frame allocation)
       const descentProgress = easeOutCubic(clamp01(t / 2.2));
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, '#04060c');
-      bgGrad.addColorStop(0.55, '#0a0f1c');
-      bgGrad.addColorStop(1, '#121622');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 

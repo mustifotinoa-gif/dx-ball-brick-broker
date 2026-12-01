@@ -60,9 +60,10 @@ export function CrateOpeningAnimation({
 
     const logicalW = 640;
     const logicalH = 380;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = logicalW * dpr;
-    canvas.height = logicalH * dpr;
+    const isMobile = window.innerWidth <= 820 || (navigator.maxTouchPoints || 0) > 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75);
+    canvas.width = Math.round(logicalW * dpr);
+    canvas.height = Math.round(logicalH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const cx = logicalW * 0.5;
@@ -137,13 +138,7 @@ export function CrateOpeningAnimation({
       }
       ctx.closePath();
 
-      // Ground shadow
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 10;
-
-      // Forged metallic-amber crate brick material
+      // Forged metallic-amber crate brick material (zero shadowBlur for locked 60fps!)
       const bodyGrad = ctx.createLinearGradient(0, -halfH, 0, halfH);
       bodyGrad.addColorStop(0, '#fcd34d');
       bodyGrad.addColorStop(0.24, '#d97706');
@@ -151,7 +146,6 @@ export function CrateOpeningAnimation({
       bodyGrad.addColorStop(1, '#3b1506');
       ctx.fillStyle = bodyGrad;
       ctx.fill();
-      ctx.restore();
 
       // Clip interior details
       ctx.save();
@@ -200,15 +194,18 @@ export function CrateOpeningAnimation({
 
       if (seamGlow > 0.05) {
         ctx.strokeStyle = rarityCfg.color;
-        ctx.shadowColor = rarityCfg.color;
-        ctx.shadowBlur = 16 * seamGlow;
-        ctx.lineWidth = 2.6 * seamGlow;
+        ctx.lineWidth = 5 * seamGlow;
+        ctx.globalAlpha = alpha * 0.35;
         ctx.beginPath();
         ctx.moveTo(0, -halfH);
         ctx.lineTo(-5, -halfH * 0.48);
         ctx.lineTo(4, 0);
         ctx.lineTo(-4, halfH * 0.5);
         ctx.lineTo(0, halfH);
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 2.4 * seamGlow;
         ctx.stroke();
       }
 
@@ -279,15 +276,18 @@ export function CrateOpeningAnimation({
         // Bright vertical laser-like fracture beam slicing down the center right before splitting
         if (chargeP > 0.1) {
           ctx.save();
-          ctx.strokeStyle = '#ffffff';
-          ctx.shadowColor = rarityCfg.color;
-          ctx.shadowBlur = 24;
-          ctx.lineWidth = 2 + chargeP * 4;
-          ctx.globalAlpha = chargeP;
-          const beamH = (brickH * scale) * (0.4 + chargeP * 0.85);
+          const beamH = brickH * scale * (0.4 + chargeP * 0.85);
+          ctx.strokeStyle = rarityCfg.color;
+          ctx.lineWidth = 8 + chargeP * 8;
+          ctx.globalAlpha = chargeP * 0.38;
           ctx.beginPath();
           ctx.moveTo(cx + shakeX, cy - beamH * 0.5 + shakeY);
           ctx.lineTo(cx + shakeX, cy + beamH * 0.5 + shakeY);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2 + chargeP * 3.5;
+          ctx.globalAlpha = chargeP;
           ctx.stroke();
           ctx.restore();
         }

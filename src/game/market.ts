@@ -68,9 +68,19 @@ export const RARITY_CONFIG: Record<RarityId, RarityConfig> = {
     borderColor: 'rgba(251, 113, 133, 0.72)',
     glowColor: 'rgba(225, 29, 72, 0.58)',
   },
+  godly: {
+    id: 'godly',
+    label: 'Godly',
+    weight: 0.01,
+    displayChance: '%0.01',
+    color: '#22d3ee',
+    bgTint: 'rgba(6, 182, 212, 0.22)',
+    borderColor: 'rgba(34, 211, 238, 0.82)',
+    glowColor: 'rgba(34, 211, 238, 0.68)',
+  },
 };
 
-export const RARITY_ORDER: RarityId[] = ['basic', 'rare', 'epic', 'legendary', 'mythic'];
+export const RARITY_ORDER: RarityId[] = ['basic', 'rare', 'epic', 'legendary', 'mythic', 'godly'];
 
 export const POWER_CATALOG: InventoryPower[] = [
   // BASIC (6 güç — Weight 56)
@@ -360,6 +370,45 @@ export const POWER_CATALOG: InventoryPower[] = [
       extraStartingLives: 2,
     },
   },
+
+  // GODLY (3 Süper Güç — Weight 0.01 / %0.01)
+  {
+    id: 'godly_ten_lives',
+    name: 'Tanrısal 10 Hak',
+    rarity: 'godly',
+    shortTag: 'Süper Güç · 10 Hak',
+    description:
+      'Süper Güç: Her bölüme tam 10 hak ile başlarsın. Kolay kolay yenilmezsin!',
+    sellValue: 2500,
+    effect: {
+      minStartingLives: 10,
+    },
+  },
+  {
+    id: 'godly_yellow_laser',
+    name: 'Sarı Düz Lazer',
+    rarity: 'godly',
+    shortTag: 'Süper Güç · Sarı Düz Işın',
+    description:
+      'Süper Güç: Raketten yukarıya dümdüz direkt ateş eden parlak sarı lazer ışını açar.',
+    sellValue: 2600,
+    effect: {
+      yellowDirectLaser: true,
+    },
+  },
+  {
+    id: 'godly_safety_wall',
+    name: '10 Sn Koruma Duvarı',
+    rarity: 'godly',
+    shortTag: 'Süper Güç · 10sn Alt Duvar',
+    description:
+      'Süper Güç: Topun düşmesini engelleyen koruma duvarını 10 saniyeliğine aktif eder (E tuşu / butonla tekrar açılır).',
+    sellValue: 2500,
+    effect: {
+      startSafetyWallSeconds: 10,
+      safetyWallSkill: true,
+    },
+  },
 ];
 
 export const POWER_BY_ID: Record<string, InventoryPower> = Object.fromEntries(
@@ -367,17 +416,20 @@ export const POWER_BY_ID: Record<string, InventoryPower> = Object.fromEntries(
 );
 
 export interface FeaturedBanner {
+  godly: InventoryPower;
   mythic: InventoryPower;
   legendary: InventoryPower;
   epic: InventoryPower;
 }
 
 export function getFeaturedBanner(rotationTick: number): FeaturedBanner {
+  const godlies = POWER_CATALOG.filter((p) => p.rarity === 'godly');
   const mythics = POWER_CATALOG.filter((p) => p.rarity === 'mythic');
   const legendaries = POWER_CATALOG.filter((p) => p.rarity === 'legendary');
   const epics = POWER_CATALOG.filter((p) => p.rarity === 'epic');
 
   return {
+    godly: godlies[rotationTick % godlies.length],
     mythic: mythics[rotationTick % mythics.length],
     legendary: legendaries[rotationTick % legendaries.length],
     epic: epics[rotationTick % epics.length],
@@ -386,7 +438,7 @@ export function getFeaturedBanner(rotationTick: number): FeaturedBanner {
 
 /**
  * Weighted crate roll using exact user-specified weights:
- * Basic: 56, Rare: 53, Epic: 20, Legendary: 1, Mythic: 0.1
+ * Basic: 56, Rare: 53, Epic: 20, Legendary: 1, Mythic: 0.1, Godly: 0.01
  */
 export function rollCratePower(options?: {
   luckBoost?: boolean;
@@ -399,15 +451,21 @@ export function rollCratePower(options?: {
     epic: RARITY_CONFIG.epic.weight,
     legendary: RARITY_CONFIG.legendary.weight * luckMult,
     mythic: RARITY_CONFIG.mythic.weight * luckMult,
+    godly: RARITY_CONFIG.godly.weight * luckMult,
   };
 
   const totalWeight =
-    weights.basic + weights.rare + weights.epic + weights.legendary + weights.mythic;
+    weights.basic +
+    weights.rare +
+    weights.epic +
+    weights.legendary +
+    weights.mythic +
+    weights.godly;
   const roll = Math.random() * totalWeight;
 
   let cursor = 0;
   let chosenRarity: RarityId = 'basic';
-  const reversed: RarityId[] = ['mythic', 'legendary', 'epic', 'rare', 'basic'];
+  const reversed: RarityId[] = ['godly', 'mythic', 'legendary', 'epic', 'rare', 'basic'];
   for (const r of reversed) {
     cursor += weights[r];
     if (roll < cursor) {
@@ -417,6 +475,7 @@ export function rollCratePower(options?: {
   }
 
   if (options?.featured && Math.random() < 0.65) {
+    if (chosenRarity === 'godly') return options.featured.godly;
     if (chosenRarity === 'mythic') return options.featured.mythic;
     if (chosenRarity === 'legendary') return options.featured.legendary;
     if (chosenRarity === 'epic') return options.featured.epic;
@@ -439,10 +498,14 @@ export function computeEquippedModifiers(equippedIds: string[]): EquippedModifie
   let powerUpDurationBonus = 0;
   let chainSplashChance = 0;
   let extraStartingLives = 0;
+  let minStartingLives = 0;
   let ballSizeBonus = 0;
   let capsuleMagnet = false;
   let steelBreaker = false;
   let autoLaser = false;
+  let yellowDirectLaser = false;
+  let startSafetyWallSeconds = 0;
+  let safetyWallSkill = false;
 
   for (const id of equippedIds.slice(0, MAX_EQUIPPED_SLOTS)) {
     const power = POWER_BY_ID[id];
@@ -468,11 +531,23 @@ export function computeEquippedModifiers(equippedIds: string[]): EquippedModifie
       chainSplashChance = Math.min(0.6, chainSplashChance + e.chainSplashChance);
     }
     if (e.extraStartingLives) extraStartingLives += e.extraStartingLives;
+    if (e.minStartingLives) minStartingLives = Math.max(minStartingLives, e.minStartingLives);
     if (e.ballSizeBonus) ballSizeBonus += e.ballSizeBonus;
     if (e.capsuleMagnet) capsuleMagnet = true;
     if (e.steelBreaker) steelBreaker = true;
     if (e.autoLaser) autoLaser = true;
+    if (e.yellowDirectLaser) yellowDirectLaser = true;
+    if (e.startSafetyWallSeconds) {
+      startSafetyWallSeconds = Math.max(startSafetyWallSeconds, e.startSafetyWallSeconds);
+    }
+    if (e.safetyWallSkill) safetyWallSkill = true;
   }
+
+  const baseLivesWithExtra = Math.min(6, 3 + extraStartingLives);
+  const startingLives =
+    minStartingLives > 0
+      ? Math.min(15, minStartingLives + extraStartingLives)
+      : baseLivesWithExtra;
 
   return {
     paddleWidthMultiplier: Math.min(1.75, 1 + paddleWidthBonus),
@@ -486,10 +561,13 @@ export function computeEquippedModifiers(equippedIds: string[]): EquippedModifie
     startFireballSeconds,
     powerUpDurationMultiplier: 1 + powerUpDurationBonus,
     chainSplashChance,
-    startingLives: Math.min(6, 3 + extraStartingLives),
+    startingLives,
     ballSizeMultiplier: Math.min(1.55, 1 + ballSizeBonus),
     capsuleMagnet,
     steelBreaker,
     autoLaser,
+    yellowDirectLaser,
+    startSafetyWallSeconds,
+    safetyWallSkill,
   };
 }
