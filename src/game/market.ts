@@ -73,7 +73,7 @@ export const RARITY_CONFIG: Record<RarityId, RarityConfig> = {
 export const RARITY_ORDER: RarityId[] = ['basic', 'rare', 'epic', 'legendary', 'mythic'];
 
 export const POWER_CATALOG: InventoryPower[] = [
-  // BASIC (Weight 56)
+  // BASIC (6 güç — Weight 56)
   {
     id: 'basic_wide_1',
     name: 'Geniş Raket I',
@@ -110,8 +110,26 @@ export const POWER_CATALOG: InventoryPower[] = [
     sellValue: 25,
     effect: { laserFireRateBonus: 0.22 },
   },
+  {
+    id: 'basic_big_ball',
+    name: 'Büyük Top I',
+    rarity: 'basic',
+    shortTag: '+%16 Top Boyutu',
+    description: 'Top boyutunu %16 büyütür, tuğla isabetini kolaylaştırır.',
+    sellValue: 25,
+    effect: { ballSizeBonus: 0.16 },
+  },
+  {
+    id: 'basic_coin_spark',
+    name: 'Bakır Bereket',
+    rarity: 'basic',
+    shortTag: '+1 Coin · +%4 Kapsül',
+    description: 'Her tuğla vuruşunda +1 ekstra Coin ve +%4 kapsül düşme şansı verir.',
+    sellValue: 30,
+    effect: { coinBonusPerHit: 1, powerUpDropBonus: 0.04 },
+  },
 
-  // RARE (Weight 53)
+  // RARE (6 güç — Weight 53)
   {
     id: 'rare_wide_2',
     name: 'Geniş Raket II',
@@ -148,8 +166,26 @@ export const POWER_CATALOG: InventoryPower[] = [
     sellValue: 50,
     effect: { armoredDoubleHitChance: 0.35 },
   },
+  {
+    id: 'rare_magnet_pull',
+    name: 'Kapsül Mıknatısı',
+    rarity: 'rare',
+    shortTag: 'Mıknatıslı Çekim',
+    description: 'Düşen tüm güçlendirici kapsülleri raketine doğru manyetik olarak çeker.',
+    sellValue: 55,
+    effect: { capsuleMagnet: true },
+  },
+  {
+    id: 'rare_fire_spark',
+    name: 'Kıvılcım Başlangıcı',
+    rarity: 'rare',
+    shortTag: '9sn Ateş Topu',
+    description: 'Her bölüme 9 saniyelik Ateş Topu etkisiyle başlarsın.',
+    sellValue: 55,
+    effect: { startFireballSeconds: 9 },
+  },
 
-  // EPIC (Weight 20)
+  // EPIC (6 güç — Weight 20)
   {
     id: 'epic_laser_start',
     name: 'Lazer Uzmanı',
@@ -186,13 +222,31 @@ export const POWER_CATALOG: InventoryPower[] = [
     sellValue: 100,
     effect: { extraStartingLives: 1 },
   },
+  {
+    id: 'epic_giant_ball',
+    name: 'Dev Demir Top',
+    rarity: 'epic',
+    shortTag: '+%30 Top · %40 Zırh',
+    description: 'Top boyutunu %30 büyütür ve zırhlı tuğlalara %40 ihtimalle çift hasar verir.',
+    sellValue: 105,
+    effect: { ballSizeBonus: 0.3, armoredDoubleHitChance: 0.4 },
+  },
+  {
+    id: 'epic_auto_turret',
+    name: 'Otomatik Lazer',
+    rarity: 'epic',
+    shortTag: '20sn Oto-Ateş',
+    description: 'Her bölümde 20 saniye boyunca kendiliğinden ateş eden otomatik lazer açar.',
+    sellValue: 110,
+    effect: { startLaserSeconds: 20, autoLaser: true },
+  },
 
-  // LEGENDARY (Weight 1)
+  // LEGENDARY (6 güç — Weight 1)
   {
     id: 'legendary_phoenix',
     name: 'Anka Alevi',
     rarity: 'legendary',
-    shortTag: '16sn Ateş + %40 Süre',
+    shortTag: '16sn Ateş · +%40 Süre',
     description: 'Her bölüme 16 saniyelik Ateş Topu ile başlarsın ve tüm kapsüller %40 uzun sürer.',
     sellValue: 260,
     effect: { startFireballSeconds: 16, powerUpDurationBonus: 0.4 },
@@ -210,13 +264,40 @@ export const POWER_CATALOG: InventoryPower[] = [
     id: 'legendary_trinity',
     name: 'Üçlü Fırtına',
     rarity: 'legendary',
-    shortTag: '3 Topla Başla',
+    shortTag: '3 Topla Başla · +%15 Raket',
     description: 'Her bölüme 3 topla birden başlarsın ve raket +%15 genişler.',
     sellValue: 280,
     effect: { startingBalls: 3, paddleWidthBonus: 0.15 },
   },
+  {
+    id: 'legendary_titan_paddle',
+    name: 'Titan Kalkanı',
+    rarity: 'legendary',
+    shortTag: '+%32 Raket · +1 Hak · Mıknatıs',
+    description: 'Raket genişliğini %32 artırır, +1 başlangıç hakkı ve kapsül mıknatısı kazandırır.',
+    sellValue: 290,
+    effect: { paddleWidthBonus: 0.32, extraStartingLives: 1, capsuleMagnet: true },
+  },
+  {
+    id: 'legendary_steel_crusher',
+    name: 'Çelik Kıran',
+    rarity: 'legendary',
+    shortTag: 'Çelik Kırar · %65 Zırh',
+    description: 'Kırılmaz çelik blokları bile kırabilmeni sağlar ve zırhlı tuğlalara %65 çift hasar verir.',
+    sellValue: 300,
+    effect: { steelBreaker: true, armoredDoubleHitChance: 0.65 },
+  },
+  {
+    id: 'legendary_storm_barrage',
+    name: 'Lazer Fırtınası',
+    rarity: 'legendary',
+    shortTag: 'Kalıcı Oto-Lazer · +%30 Hız',
+    description: 'Her bölümde kalıcı otomatik lazer tareti ve %30 daha hızlı atış hızı sağlar.',
+    sellValue: 310,
+    effect: { startLaserSeconds: 999, autoLaser: true, laserFireRateBonus: 0.3 },
+  },
 
-  // MYTHIC (Weight 0.1)
+  // MYTHIC (4 güç — Weight 0.1)
   {
     id: 'mythic_midas',
     name: 'Midas Çekici',
@@ -247,6 +328,38 @@ export const POWER_CATALOG: InventoryPower[] = [
       chainSplashChance: 0.3,
     },
   },
+  {
+    id: 'mythic_kronos',
+    name: 'Kronos Küresi',
+    rarity: 'mythic',
+    shortTag: '+%40 Dev Top · Çelik Kırar · +15 Coin',
+    description:
+      'Dev %40 büyük top, kırılmaz çelik blokları tek vuruşta kırar, +15 Coin/vuruş ve kapsül mıknatısı verir.',
+    sellValue: 920,
+    effect: {
+      ballSizeBonus: 0.4,
+      steelBreaker: true,
+      coinBonusPerHit: 15,
+      capsuleMagnet: true,
+    },
+  },
+  {
+    id: 'mythic_valkyrie',
+    name: 'Altın Valkür',
+    rarity: 'mythic',
+    shortTag: '3 Top · Oto-Lazer · +18 Coin · +2 Hak',
+    description:
+      'Her bölüme 3 top, +%35 raket, kalıcı otomatik lazer, +18 Coin/vuruş ve +2 başlangıç hakkıyla başlarsın.',
+    sellValue: 980,
+    effect: {
+      startingBalls: 3,
+      paddleWidthBonus: 0.35,
+      startLaserSeconds: 999,
+      autoLaser: true,
+      coinBonusPerHit: 18,
+      extraStartingLives: 2,
+    },
+  },
 ];
 
 export const POWER_BY_ID: Record<string, InventoryPower> = Object.fromEntries(
@@ -274,8 +387,6 @@ export function getFeaturedBanner(rotationTick: number): FeaturedBanner {
 /**
  * Weighted crate roll using exact user-specified weights:
  * Basic: 56, Rare: 53, Epic: 20, Legendary: 1, Mythic: 0.1
- * Optional 2x Luck Boost doubles Legendary & Mythic weights!
- * Featured banner powers have 65% priority when their rarity hits.
  */
 export function rollCratePower(options?: {
   luckBoost?: boolean;
@@ -305,7 +416,6 @@ export function rollCratePower(options?: {
     }
   }
 
-  // Banner showcase rate-up within the rolled rarity
   if (options?.featured && Math.random() < 0.65) {
     if (chosenRarity === 'mythic') return options.featured.mythic;
     if (chosenRarity === 'legendary') return options.featured.legendary;
@@ -329,6 +439,10 @@ export function computeEquippedModifiers(equippedIds: string[]): EquippedModifie
   let powerUpDurationBonus = 0;
   let chainSplashChance = 0;
   let extraStartingLives = 0;
+  let ballSizeBonus = 0;
+  let capsuleMagnet = false;
+  let steelBreaker = false;
+  let autoLaser = false;
 
   for (const id of equippedIds.slice(0, MAX_EQUIPPED_SLOTS)) {
     const power = POWER_BY_ID[id];
@@ -354,13 +468,17 @@ export function computeEquippedModifiers(equippedIds: string[]): EquippedModifie
       chainSplashChance = Math.min(0.6, chainSplashChance + e.chainSplashChance);
     }
     if (e.extraStartingLives) extraStartingLives += e.extraStartingLives;
+    if (e.ballSizeBonus) ballSizeBonus += e.ballSizeBonus;
+    if (e.capsuleMagnet) capsuleMagnet = true;
+    if (e.steelBreaker) steelBreaker = true;
+    if (e.autoLaser) autoLaser = true;
   }
 
   return {
-    paddleWidthMultiplier: Math.min(1.65, 1 + paddleWidthBonus),
+    paddleWidthMultiplier: Math.min(1.75, 1 + paddleWidthBonus),
     capsuleFallMultiplier: Math.max(0.55, 1 - capsuleSlowFactor),
-    powerUpDropBonus: Math.min(0.3, powerUpDropBonus),
-    laserCooldownMultiplier: Math.max(0.45, 1 / (1 + laserFireRateBonus)),
+    powerUpDropBonus: Math.min(0.32, powerUpDropBonus),
+    laserCooldownMultiplier: Math.max(0.4, 1 / (1 + laserFireRateBonus)),
     coinPerHit: 10 + coinBonusPerHit,
     startingBalls,
     armoredDoubleHitChance,
@@ -369,5 +487,9 @@ export function computeEquippedModifiers(equippedIds: string[]): EquippedModifie
     powerUpDurationMultiplier: 1 + powerUpDurationBonus,
     chainSplashChance,
     startingLives: Math.min(6, 3 + extraStartingLives),
+    ballSizeMultiplier: Math.min(1.55, 1 + ballSizeBonus),
+    capsuleMagnet,
+    steelBreaker,
+    autoLaser,
   };
 }

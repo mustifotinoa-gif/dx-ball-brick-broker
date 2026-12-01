@@ -77,7 +77,7 @@ export function MarketInventoryModal({
     epic: false,
   });
   const [skipAnim, setSkipAnim] = useState(false);
-  const [showDropTable, setShowDropTable] = useState(false);
+  const [showDropTable, setShowDropTable] = useState(true);
 
   // Rotating Banner Timer
   const [bannerTick, setBannerTick] = useState(() => Math.floor(Date.now() / (BANNER_CYCLE_SECONDS * 1000)));
@@ -293,43 +293,14 @@ export function MarketInventoryModal({
               {/* TD-Style Summon Banner Stage */}
               <div className="rounded-xl bg-gradient-to-b from-[#1a2030] via-[#131722] to-[#0e1118] border border-white/12 p-5">
                 {/* Banner Header Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-white/10">
                   <div>
                     <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white tracking-tight">
                       Altın Kırıcı Güç Çağırma Vitrini
                     </h2>
-                    <div className="mt-1 flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs">
-                      {RARITY_ORDER.map((rId, idx) => {
-                        const cfg = RARITY_CONFIG[rId];
-                        const boosted =
-                          luckCharges > 0 && (rId === 'legendary' || rId === 'mythic');
-                        const displayPct =
-                          boosted && rId === 'legendary'
-                            ? '%2 (2x)'
-                            : boosted && rId === 'mythic'
-                              ? '%0.2 (2x)'
-                              : cfg.displayChance;
-                        return (
-                          <span key={rId} className="inline-flex items-center gap-1">
-                            {idx > 0 && (
-                              <span className="text-slate-600" aria-hidden="true">
-                                ·
-                              </span>
-                            )}
-                            <span style={{ color: cfg.color }} className="font-bold">
-                              {cfg.label}
-                            </span>
-                            <span
-                              className={`font-mono-num ${
-                                boosted ? 'text-amber-300 font-bold' : 'text-slate-400'
-                              }`}
-                            >
-                              {displayPct}
-                            </span>
-                          </span>
-                        );
-                      })}
-                    </div>
+                    <p className="text-xs text-slate-400 mt-1">
+                      {POWER_CATALOG.length} benzersiz güç · Nadirlik oranları aşağıda alt alta listelenmiştir
+                    </p>
                   </div>
 
                   {/* Restock Countdown & Manual Cycle */}
@@ -351,6 +322,58 @@ export function MarketInventoryModal({
                       <RefreshCw className="w-4 h-4" />
                     </button>
                   </div>
+                </div>
+
+                {/* Vertically Stacked Rarities Table (Alt Alta Nadirlik Sıralaması) */}
+                <div className="mt-4 rounded-lg bg-black/35 border border-white/10 divide-y divide-white/8 overflow-hidden">
+                  {RARITY_ORDER.map((rId) => {
+                    const cfg = RARITY_CONFIG[rId];
+                    const totalInTier = POWER_CATALOG.filter((p) => p.rarity === rId).length;
+                    const ownedInTier = POWER_CATALOG.filter(
+                      (p) => p.rarity === rId && (inventoryCounts[p.id] || 0) > 0,
+                    ).length;
+                    const boosted =
+                      luckCharges > 0 && (rId === 'legendary' || rId === 'mythic');
+                    const displayPct =
+                      boosted && rId === 'legendary'
+                        ? '%2 (2x Şans)'
+                        : boosted && rId === 'mythic'
+                          ? '%0.2 (2x Şans)'
+                          : cfg.displayChance;
+
+                    return (
+                      <div
+                        key={rId}
+                        className="px-3.5 py-2 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            style={{ backgroundColor: cfg.color }}
+                            className="w-2.5 h-2.5 rounded-sm shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span style={{ color: cfg.color }} className="font-extrabold w-20 shrink-0">
+                            {cfg.label}
+                          </span>
+                          <span className="text-slate-400 truncate hidden sm:inline">
+                            {totalInTier} farklı güç
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-4 shrink-0 font-mono-num">
+                          <span className="text-slate-400 text-[11px]">
+                            Açılan: <span className="text-slate-200">{ownedInTier}/{totalInTier}</span>
+                          </span>
+                          <span
+                            style={{ color: boosted ? '#fde047' : cfg.color }}
+                            className="font-bold min-w-[54px] text-right"
+                          >
+                            {displayPct}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {/* 3-Podium Featured Showcase (Tower Defense Banner Style) */}
@@ -528,46 +551,75 @@ export function MarketInventoryModal({
                 </div>
               </div>
 
-              {/* Collapsible Full Drop Table */}
+              {/* Full Drop Table Grouped Vertically by Rarity (Alt Alta) */}
               <div className="rounded-xl border border-white/10 bg-black/25 overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setShowDropTable((v) => !v)}
                   className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.03] transition-colors"
                 >
-                  <span>Tüm Kasa İçeriğini ve Oranları Göster ({POWER_CATALOG.length} Güç)</span>
+                  <span>Kasa İçeriği — Nadirliğe Göre Alt Alta ({POWER_CATALOG.length} Güç)</span>
                   <span className="font-mono-num text-slate-400">{showDropTable ? 'Gizle' : 'Aç'}</span>
                 </button>
 
                 {showDropTable && (
-                  <div className="p-4 pt-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                    {POWER_CATALOG.map((power) => {
-                      const r = RARITY_CONFIG[power.rarity];
-                      const owned = inventoryCounts[power.id] || 0;
+                  <div className="p-4 pt-2 space-y-4">
+                    {RARITY_ORDER.map((rId) => {
+                      const r = RARITY_CONFIG[rId];
+                      const tierPowers = POWER_CATALOG.filter((p) => p.rarity === rId);
                       return (
-                        <div
-                          key={power.id}
-                          style={{ borderColor: r.borderColor }}
-                          className="rounded-lg bg-[#141822] border p-3 flex items-start gap-3"
-                        >
-                          <PowerEmblem powerId={power.id} rarity={power.rarity} className="w-10 h-10" />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span style={{ color: r.color }} className="text-[11px] font-bold">
-                                {r.label} · {r.displayChance}
+                        <div key={rId} className="space-y-2">
+                          <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
+                            <div className="flex items-center gap-2">
+                              <span
+                                style={{ backgroundColor: r.color }}
+                                className="w-2.5 h-2.5 rounded-sm"
+                                aria-hidden="true"
+                              />
+                              <span style={{ color: r.color }} className="text-xs font-extrabold">
+                                {r.label}
                               </span>
-                              {owned > 0 && (
-                                <span className="font-mono-num text-[11px] text-emerald-400">
-                                  ×{owned}
-                                </span>
-                              )}
                             </div>
-                            <div className="text-xs font-bold text-white truncate mt-0.5">
-                              {power.name}
-                            </div>
-                            <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                              {power.description}
-                            </p>
+                            <span className="font-mono-num text-[11px] text-slate-400">
+                              Şans: <span style={{ color: r.color }} className="font-bold">{r.displayChance}</span> · {tierPowers.length} Güç
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                            {tierPowers.map((power) => {
+                              const owned = inventoryCounts[power.id] || 0;
+                              return (
+                                <div
+                                  key={power.id}
+                                  style={{ borderColor: r.borderColor }}
+                                  className="rounded-lg bg-[#141822] border p-3 flex items-start gap-3"
+                                >
+                                  <PowerEmblem
+                                    powerId={power.id}
+                                    rarity={power.rarity}
+                                    className="w-10 h-10"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-xs font-bold text-white truncate">
+                                        {power.name}
+                                      </span>
+                                      {owned > 0 && (
+                                        <span className="font-mono-num text-[11px] text-emerald-400 shrink-0">
+                                          ×{owned}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div style={{ color: r.color }} className="text-[11px] font-semibold truncate">
+                                      {power.shortTag}
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                                      {power.description}
+                                    </p>
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       );
@@ -691,7 +743,7 @@ export function MarketInventoryModal({
                 )}
               </div>
 
-              {/* Collectible Unit Grid */}
+              {/* Inventory Grouped Vertically by Rarity (Alt Alta) */}
               {ownedPowers.length === 0 ? (
                 <div className="rounded-xl border border-white/10 bg-black/25 p-10 text-center">
                   <p className="text-sm font-semibold text-slate-200">
@@ -711,72 +763,111 @@ export function MarketInventoryModal({
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {ownedPowers.map((power) => {
-                    const r = RARITY_CONFIG[power.rarity];
-                    const count = inventoryCounts[power.id] || 0;
-                    const isEquipped = equippedIds.includes(power.id);
-                    const slotsFull = equippedIds.length >= MAX_EQUIPPED_SLOTS && !isEquipped;
+                <div className="space-y-5">
+                  {[...RARITY_ORDER].reverse().map((rId) => {
+                    const tierOwned = ownedPowers.filter((p) => p.rarity === rId);
+                    if (tierOwned.length === 0) return null;
+                    const r = RARITY_CONFIG[rId];
 
                     return (
-                      <div
-                        key={power.id}
-                        style={{
-                          borderColor: isEquipped ? r.color : r.borderColor,
-                          background: `linear-gradient(180deg, ${r.bgTint} 0%, rgba(16,19,27,0.96) 55%)`,
-                        }}
-                        className="rounded-xl border-2 p-3 flex flex-col justify-between gap-2.5"
-                      >
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span style={{ color: r.color }} className="font-extrabold">
-                            {r.label}
-                          </span>
-                          <span className="font-mono-num text-slate-300 font-bold">×{count}</span>
-                        </div>
-
-                        <div className="flex items-center gap-2.5">
-                          <PowerEmblem powerId={power.id} rarity={power.rarity} className="w-11 h-11" />
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-white leading-tight truncate">
-                              {power.name}
-                            </div>
-                            <div style={{ color: r.color }} className="text-[11px] font-semibold mt-0.5 truncate">
-                              {power.shortTag}
-                            </div>
+                      <div key={rId} className="space-y-2.5">
+                        <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
+                          <div className="flex items-center gap-2">
+                            <span
+                              style={{ backgroundColor: r.color }}
+                              className="w-2.5 h-2.5 rounded-sm"
+                              aria-hidden="true"
+                            />
+                            <span style={{ color: r.color }} className="text-xs font-extrabold">
+                              {r.label}
+                            </span>
                           </div>
+                          <span className="font-mono-num text-[11px] text-slate-400">
+                            {tierOwned.length} Güç
+                          </span>
                         </div>
 
-                        <p className="text-[11px] text-slate-400 leading-snug line-clamp-2">
-                          {power.description}
-                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                          {tierOwned.map((power) => {
+                            const count = inventoryCounts[power.id] || 0;
+                            const isEquipped = equippedIds.includes(power.id);
+                            const slotsFull =
+                              equippedIds.length >= MAX_EQUIPPED_SLOTS && !isEquipped;
 
-                        <div className="flex items-center gap-1.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => onToggleEquip(power.id)}
-                            disabled={slotsFull}
-                            className={`flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
-                              isEquipped
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 hover:bg-emerald-500/30'
-                                : slotsFull
-                                  ? 'bg-white/5 text-slate-500 cursor-not-allowed'
-                                  : 'bg-white text-slate-950 hover:bg-slate-200'
-                            }`}
-                          >
-                            {isEquipped && <Check className="w-3.5 h-3.5" />}
-                            <span>{isEquipped ? 'Takılı' : slotsFull ? 'Dolu' : 'Kuşan'}</span>
-                          </button>
+                            return (
+                              <div
+                                key={power.id}
+                                style={{
+                                  borderColor: isEquipped ? r.color : r.borderColor,
+                                  background: `linear-gradient(180deg, ${r.bgTint} 0%, rgba(16,19,27,0.96) 55%)`,
+                                }}
+                                className="rounded-xl border-2 p-3 flex flex-col justify-between gap-2.5"
+                              >
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span style={{ color: r.color }} className="font-extrabold">
+                                    {r.label}
+                                  </span>
+                                  <span className="font-mono-num text-slate-300 font-bold">
+                                    ×{count}
+                                  </span>
+                                </div>
 
-                          {count > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => onSellDuplicate(power.id)}
-                              className="inline-flex items-center gap-1 py-1.5 px-2 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-mono-num text-xs font-bold transition-colors"
-                              title="1 fazla kopyayı sat"
-                            >
-                              <span>+{power.sellValue}</span>
-                            </button>
-                          )}
+                                <div className="flex items-center gap-2.5">
+                                  <PowerEmblem
+                                    powerId={power.id}
+                                    rarity={power.rarity}
+                                    className="w-11 h-11"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold text-white leading-tight truncate">
+                                      {power.name}
+                                    </div>
+                                    <div
+                                      style={{ color: r.color }}
+                                      className="text-[11px] font-semibold mt-0.5 truncate"
+                                    >
+                                      {power.shortTag}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <p className="text-[11px] text-slate-400 leading-snug line-clamp-2">
+                                  {power.description}
+                                </p>
+
+                                <div className="flex items-center gap-1.5 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => onToggleEquip(power.id)}
+                                    disabled={slotsFull}
+                                    className={`flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
+                                      isEquipped
+                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 hover:bg-emerald-500/30'
+                                        : slotsFull
+                                          ? 'bg-white/5 text-slate-500 cursor-not-allowed'
+                                          : 'bg-white text-slate-950 hover:bg-slate-200'
+                                    }`}
+                                  >
+                                    {isEquipped && <Check className="w-3.5 h-3.5" />}
+                                    <span>
+                                      {isEquipped ? 'Takılı' : slotsFull ? 'Dolu' : 'Kuşan'}
+                                    </span>
+                                  </button>
+
+                                  {count > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onSellDuplicate(power.id)}
+                                      className="inline-flex items-center gap-1 py-1.5 px-2 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-mono-num text-xs font-bold transition-colors"
+                                      title="1 fazla kopyayı sat"
+                                    >
+                                      <span>+{power.sellValue}</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     );

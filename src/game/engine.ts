@@ -164,7 +164,11 @@ export class DxBallEngine {
     this.modifiers = modifiers;
     const newBase = Math.round(BASE_PADDLE_WIDTH * modifiers.paddleWidthMultiplier);
     this.paddle.baseWidth = newBase;
-    this.paddle.targetWidth = this.activeTimers.expand > 0 ? Math.min(250, newBase * 1.42) : newBase;
+    this.paddle.targetWidth = this.activeTimers.expand > 0 ? Math.min(265, newBase * 1.42) : newBase;
+    const nextRadius = BALL_RADIUS * modifiers.ballSizeMultiplier;
+    for (const ball of this.balls) {
+      ball.radius = nextRadius;
+    }
     this.emitHud();
   }
 
@@ -338,6 +342,7 @@ export class DxBallEngine {
   private spawnDockedBalls(count: number) {
     this.balls = [];
     const speed = this.getTargetBallSpeed();
+    const radius = BALL_RADIUS * this.modifiers.ballSizeMultiplier;
     const offsets =
       count === 1 ? [0] : count === 2 ? [-18, 18] : [-26, 0, 26];
 
@@ -345,10 +350,10 @@ export class DxBallEngine {
       this.balls.push({
         id: this.nextId++,
         x: this.paddle.x + this.paddle.width * 0.5 + offset,
-        y: this.paddle.y - BALL_RADIUS - 1,
+        y: this.paddle.y - radius - 1,
         vx: 0,
         vy: 0,
-        radius: BALL_RADIUS,
+        radius,
         speed,
         stuckToPaddle: true,
         stuckOffset: offset,
@@ -407,14 +412,17 @@ export class DxBallEngine {
       this.paddle.hitRecoil = 0;
     }
 
-    // Laser cooldown & auto-fire if holding space
+    // Laser cooldown & auto-fire (space hold OR equipped Auto-Laser turret perk)
     if (this.paddle.laserCooldown > 0) {
       this.paddle.laserCooldown -= dt;
     }
-    if (this.keysPressed.space && this.paddle.laserActive && this.paddle.laserCooldown <= 0) {
+    if (this.paddle.laserActive && this.paddle.laserCooldown <= 0) {
       const anyStuck = this.balls.some((b) => b.stuckToPaddle);
-      if (!anyStuck) {
+      if (!anyStuck && (this.keysPressed.space || this.modifiers.autoLaser)) {
         this.fireLasers();
+        if (!this.keysPressed.space && this.modifiers.autoLaser) {
+          this.paddle.laserCooldown = 0.56 * this.modifiers.laserCooldownMultiplier;
+        }
       }
     }
 
@@ -660,6 +668,20 @@ export class DxBallEngine {
     if (!this.bricks.includes(brick)) return;
 
     if (brick.kind === 'steel') {
+      if (this.modifiers.steelBreaker) {
+        const sIdx = this.bricks.indexOf(brick);
+        if (sIdx !== -1) this.bricks.splice(sIdx, 1);
+        soundEngine.playExplosion();
+        this.shakeMagnitude = 6;
+        this.spawnBrickDebris(brick);
+        this.spawnSparks(impactX, impactY, '#fde047', 14);
+        this.awardCoins(
+          this.modifiers.coinPerHit + 15,
+          brick.x + brick.width * 0.5,
+          brick.y + brick.height * 0.5,
+        );
+        return;
+      }
       brick.hitFlash = 0.65;
       soundEngine.playSteelClang();
       this.spawnSparks(impactX, impactY, '#e2e8f0', 7);
@@ -869,6 +891,14 @@ export class DxBallEngine {
     for (const cap of this.capsules) {
       cap.y += cap.vy * dt;
 
+      // Magnetic capsule pull toward paddle when Magnet perk is equipped
+      if (this.modifiers.capsuleMagnet && cap.y > ARENA_HEIGHT * 0.35) {
+        const paddleCenter = this.paddle.x + this.paddle.width * 0.5;
+        const capCenter = cap.x + cap.width * 0.5;
+        const dx = paddleCenter - capCenter;
+        cap.x += Math.sign(dx) * Math.min(Math.abs(dx), 290 * dt);
+      }
+
       // Catch check with paddle
       const caught =
         cap.x + cap.width >= this.paddle.x &&
@@ -915,7 +945,7 @@ export class DxBallEngine {
               y: source.y,
               vx: Math.sin(a) * speed,
               vy: -Math.cos(a) * speed,
-              radius: BALL_RADIUS,
+              radius: BALL_RADIUS * this.modifiers.ballSizeMultiplier,
               speed,
               stuckToPaddle: false,
               stuckOffset: 0,

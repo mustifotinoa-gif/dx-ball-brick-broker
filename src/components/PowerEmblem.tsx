@@ -37,16 +37,18 @@ export function PowerEmblem({ powerId, rarity, className = 'w-11 h-11' }: PowerE
             <circle cx="24" cy="19" r="2.2" fill="#ffffff" stroke="none" />
           </g>
         );
-      case 'basic_fast_laser':
-      case 'epic_laser_start':
+      case 'basic_big_ball':
+      case 'epic_giant_ball':
         return (
-          <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
-            <path d="M17 36V14M31 36V14" />
-            <path d="M17 10v2M31 10v2" stroke="#ffffff" strokeWidth="2.5" />
-            <rect x="12" y="33" width="24" height="5" rx="2" fill={accent} fillOpacity="0.25" />
-            {powerId === 'epic_laser_start' && <path d="M24 27V11" stroke="#ffffff" strokeWidth="1.8" />}
+          <g stroke={accent} strokeWidth="2" fill="none">
+            <circle cx="24" cy="24" r={powerId === 'epic_giant_ball' ? '12' : '9.5'} fill={accent} fillOpacity="0.25" />
+            <circle cx="20.5" cy="20" r="2.8" fill="#ffffff" stroke="none" />
+            {powerId === 'epic_giant_ball' && (
+              <path d="M24 9v4M24 35v4M9 24h4M35 24h4" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" />
+            )}
           </g>
         );
+      case 'basic_coin_spark':
       case 'rare_gold_touch':
       case 'epic_gold_rain':
       case 'legendary_treasury':
@@ -61,6 +63,43 @@ export function PowerEmblem({ powerId, rarity, className = 'w-11 h-11' }: PowerE
             )}
           </g>
         );
+      case 'basic_fast_laser':
+      case 'epic_laser_start':
+      case 'epic_auto_turret':
+      case 'legendary_storm_barrage':
+        return (
+          <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path d="M16 35V14M32 35V14" />
+            <path d="M16 10v2M32 10v2" stroke="#ffffff" strokeWidth="2.5" />
+            <rect x="11" y="33" width="26" height="5" rx="2" fill={accent} fillOpacity="0.28" />
+            {(powerId === 'epic_laser_start' || powerId === 'epic_auto_turret' || powerId === 'legendary_storm_barrage') && (
+              <path d="M24 29V10" stroke="#ffffff" strokeWidth="2" />
+            )}
+            {(powerId === 'epic_auto_turret' || powerId === 'legendary_storm_barrage') && (
+              <circle cx="24" cy="23" r="4" fill={accent} fillOpacity="0.3" />
+            )}
+          </g>
+        );
+      case 'rare_magnet_pull':
+        return (
+          <g stroke={accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path d="M15 14v11a9 9 0 0018 0V14" />
+            <path d="M13 14h4M31 14h4" stroke="#ffffff" strokeWidth="2.4" />
+            <path d="M21 12l3 3 3-3" stroke="#ffffff" strokeWidth="1.6" />
+          </g>
+        );
+      case 'rare_fire_spark':
+      case 'legendary_phoenix':
+        return (
+          <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path
+              d="M24 9c3.5 5 9 8.5 9 15.5a9 9 0 01-18 0c0-4 2.2-7.2 4.5-9.5.2 2.5 1.5 4 3 4.5-1-4 0-7.5 1.5-10.5z"
+              fill={accent}
+              fillOpacity="0.28"
+            />
+            <circle cx="24" cy="27" r="3.2" fill="#ffffff" stroke="none" />
+          </g>
+        );
       case 'rare_double_start':
       case 'legendary_trinity':
         return (
@@ -73,10 +112,17 @@ export function PowerEmblem({ powerId, rarity, className = 'w-11 h-11' }: PowerE
           </g>
         );
       case 'rare_armor_pierce':
+      case 'legendary_steel_crusher':
         return (
           <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
-            <path d="M12 16h24v16H12z" fill={accent} fillOpacity="0.18" />
-            <path d="M25 11l-5 11h6l-5 15" stroke="#ffffff" strokeWidth="2.2" />
+            <path d="M11 16h26v16H11z" fill={accent} fillOpacity="0.2" />
+            <path d="M26 10l-6 12h7l-6 16" stroke="#ffffff" strokeWidth="2.4" />
+            {powerId === 'legendary_steel_crusher' && (
+              <>
+                <circle cx="15" cy="20" r="1.4" fill="#ffffff" stroke="none" />
+                <circle cx="33" cy="28" r="1.4" fill="#ffffff" stroke="none" />
+              </>
+            )}
           </g>
         );
       case 'epic_shockwave':
@@ -88,25 +134,19 @@ export function PowerEmblem({ powerId, rarity, className = 'w-11 h-11' }: PowerE
           </g>
         );
       case 'epic_extra_life':
+      case 'legendary_titan_paddle':
         return (
           <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
             <path
               d="M24 10l12 5v9c0 7.5-5.2 12.5-12 15-6.8-2.5-12-7.5-12-15v-9l12-5z"
               fill={accent}
-              fillOpacity="0.22"
+              fillOpacity="0.24"
             />
-            <path d="M24 19v10M19 24h10" stroke="#ffffff" strokeWidth="2.2" />
-          </g>
-        );
-      case 'legendary_phoenix':
-        return (
-          <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
-            <path
-              d="M24 9c3.5 5 9 8.5 9 15.5a9 9 0 01-18 0c0-4 2.2-7.2 4.5-9.5.2 2.5 1.5 4 3 4.5-1-4 0-7.5 1.5-10.5z"
-              fill={accent}
-              fillOpacity="0.28"
-            />
-            <circle cx="24" cy="27" r="3.2" fill="#ffffff" stroke="none" />
+            {powerId === 'legendary_titan_paddle' ? (
+              <rect x="16" y="21.5" width="16" height="5" rx="2.5" fill="#ffffff" stroke="none" />
+            ) : (
+              <path d="M24 19v10M19 24h10" stroke="#ffffff" strokeWidth="2.2" />
+            )}
           </g>
         );
       case 'mythic_midas':
@@ -127,6 +167,23 @@ export function PowerEmblem({ powerId, rarity, className = 'w-11 h-11' }: PowerE
               fillOpacity="0.3"
             />
             <circle cx="24" cy="23" r="4.5" fill="#ffffff" stroke="none" />
+          </g>
+        );
+      case 'mythic_kronos':
+        return (
+          <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <circle cx="24" cy="24" r="12" fill={accent} fillOpacity="0.26" />
+            <ellipse cx="24" cy="24" rx="16" ry="5.5" transform="rotate(-24 24 24)" stroke="#fde047" strokeWidth="1.7" />
+            <circle cx="24" cy="24" r="4" fill="#ffffff" stroke="none" />
+          </g>
+        );
+      case 'mythic_valkyrie':
+        return (
+          <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path d="M24 35V12" stroke="#ffffff" strokeWidth="2.4" />
+            <path d="M24 20c-5-6-11-7-14-5 2 5 6 9 14 11" fill={accent} fillOpacity="0.3" />
+            <path d="M24 20c5-6 11-7 14-5-2 5-6 9-14 11" fill={accent} fillOpacity="0.3" />
+            <polygon points="24,8 27,13 21,13" fill="#fde047" stroke="none" />
           </g>
         );
       default:

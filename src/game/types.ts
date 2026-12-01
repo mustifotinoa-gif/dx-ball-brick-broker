@@ -29,6 +29,10 @@ export interface PowerEffect {
   powerUpDurationBonus?: number; // e.g. 0.4 = +40% duration
   chainSplashChance?: number; // 0..1 chance for broken brick to damage neighbor
   extraStartingLives?: number; // added to base 3 lives per level
+  ballSizeBonus?: number; // e.g. 0.25 = +25% bigger ball
+  capsuleMagnet?: boolean; // pulls falling power-up capsules toward paddle
+  steelBreaker?: boolean; // allows breaking indestructible steel blocks
+  autoLaser?: boolean; // fires lasers automatically while laser is active
 }
 
 export interface InventoryPower {
@@ -54,6 +58,10 @@ export interface EquippedModifiers {
   powerUpDurationMultiplier: number;
   chainSplashChance: number;
   startingLives: number;
+  ballSizeMultiplier: number;
+  capsuleMagnet: boolean;
+  steelBreaker: boolean;
+  autoLaser: boolean;
 }
 
 export interface Brick {
